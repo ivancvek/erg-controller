@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>ERG Controller</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Rajdhani:wght@600;700&display=swap');
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Rajdhani', sans-serif;
+      background: linear-gradient(135deg, #0a0e1a 0%, #1a1f35 100%);
+      color: white;
+      min-height: 100vh;
+    }
+
+    .app {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100vh;
+    }
+
+    .header {
+      background: rgba(17, 24, 39, 0.95);
+      backdrop-filter: blur(20px);
+      padding: 20px;
+      border-bottom: 2px solid #1e293b;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .logo {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 24px;
+      font-weight: 900;
+      background: linear-gradient(135deg, #00ff88, #00ccff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: 2px;
+    }
+
+    .status {
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      border: 2px solid;
+      background: rgba(148, 163, 184, 0.1);
+      border-color: #64748b;
+      color: #94a3b8;
+    }
+
+    .status.connected {
+      background: rgba(0, 255, 136, 0.1);
+      border-color: #00ff88;
+      color: #00ff88;
+    }
+
+    .status.running {
+      background: linear-gradient(135deg, rgba(0, 255, 136, 0.2), rgba(0, 204, 255, 0.2));
+      border-color: #00ff88;
+      color: #00ff88;
+      animation: pulse 2s infinite;
+    }
+
+    .status.error {
+      background: rgba(255, 51, 102, 0.1);
+      border-color: #ff3366;
+      color: #ff3366;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.7; }
+    }
+
+    .content {
+      padding: 20px;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 20px;
+      margin: 10px 0;
+      border: none;
+      border-radius: 16px;
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: transform 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #00ff88, #00ccff);
+      color: #0a0e1a;
+      box-shadow: 0 8px 24px rgba(0, 255, 136, 0.4);
+      font-weight: 900;
+    }
+
+    .btn-secondary {
+      background: #1a2332;
+      color: white;
+      border: 2px solid #2d3748;
+    }
+
+    .btn-warning {
+      background: linear-gradient(135deg, #ffaa00, #ffcc33);
+      color: #0a0e1a;
+      box-shadow: 0 8px 24px rgba(255, 170, 0, 0.4);
+    }
+
+    .btn-danger {
+      background: linear-gradient(135deg, #ff3366, #ff6699);
+      color: white;
+      box-shadow: 0 8px 24px rgba(255, 51, 102, 0.4);
+    }
+
+    .btn:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .card {
+      background: rgba(17, 24, 39, 0.8);
+      border: 2px solid #1e293b;
+      border-radius: 20px;
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+
+    .card-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      color: #94a3b8;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 20px;
+    }
+
+    .power-display {
+      text-align: center;
+      margin: 20px 0;
+    }
+
+    .power-value {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 64px;
+      font-weight: 900;
+      background: linear-gradient(135deg, #00ff88, #00ccff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      line-height: 1;
+    }
+
+    .power-unit {
+      font-size: 24px;
+      color: #94a3b8;
+      margin-left: 8px;
+    }
+
+    .slider {
+      width: 100%;
+      height: 10px;
+      border-radius: 5px;
+      background: #1a2332;
+      outline: none;
+      margin: 25px 0;
+      -webkit-appearance: none;
+    }
+
+    .slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #00ff88, #00ccff);
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(0, 255, 136, 0.6);
+    }
+
+    .slider::-moz-range-thumb {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #00ff88, #00ccff);
+      cursor: pointer;
+      border: none;
+      box-shadow: 0 4px 16px rgba(0, 255, 136, 0.6);
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .metric {
+      background: #1a2332;
+      border: 2px solid #2d3748;
+      border-radius: 16px;
+      padding: 20px 12px;
+      text-align: center;
+      transition: all 0.3s;
+    }
+
+    .metric.active {
+      border-color: #00ff88;
+      box-shadow: 0 0 20px rgba(0, 255, 136, 0.3);
+    }
+
+    .metric-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 10px;
+    }
+
+    .metric-value {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 32px;
+      font-weight: 900;
+      color: white;
+      line-height: 1;
+    }
+
+    .metric.active .metric-value {
+      color: #00ff88;
+      text-shadow: 0 0 20px rgba(0, 255, 136, 0.5);
+    }
+
+    .metric-unit {
+      font-size: 11px;
+      color: #94a3b8;
+      margin-top: 6px;
+      font-weight: 600;
+    }
+
+    .logs {
+      background: #1a2332;
+      border-radius: 12px;
+      padding: 16px;
+      max-height: 220px;
+      overflow-y: auto;
+      font-size: 14px;
+    }
+
+    .logs::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .logs::-webkit-scrollbar-thumb {
+      background: #2d3748;
+      border-radius: 3px;
+    }
+
+    .log {
+      padding: 10px;
+      margin-bottom: 6px;
+      border-radius: 8px;
+      border-left: 3px solid;
+      background: rgba(255, 255, 255, 0.03);
+      animation: slideIn 0.3s ease;
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateX(-10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    .log-info { border-left-color: #00ccff; color: #94a3b8; }
+    .log-success { border-left-color: #00ff88; color: #00ff88; }
+    .log-error { border-left-color: #ff3366; color: #ff3366; }
+    .log-warning { border-left-color: #ffaa00; color: #ffaa00; }
+
+    .log-time {
+      opacity: 0.6;
+      margin-right: 10px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .debug-info {
+      background: rgba(255, 170, 0, 0.1);
+      border: 2px solid #ffaa00;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 20px;
+      font-size: 13px;
+      color: #ffaa00;
+    }
+
+    .debug-info strong {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <div class="logo">ERG CTRL</div>
+      <div class="status" id="status">Idle</div>
+    </div>
+
+    <div class="content">
+      <!-- Debug Info -->
+      <div class="debug-info" id="debugInfo">
+        <strong>🔧 Debug Info</strong>
+        <div id="debugText">Nalagam...</div>
+      </div>
+
+      <!-- Test Button -->
+      <button class="btn btn-primary" onclick="testButton()">
+        🧪 TEST - Klikni me!
+      </button>
+
+      <!-- Connection -->
+      <button class="btn btn-primary" onclick="connect()" id="connectBtn">
+        🔌 Poveži trenažer
+      </button>
+
+      <!-- Controls -->
+      <button class="btn btn-secondary" onclick="requestControl()" id="controlBtn" disabled>
+        🎛️ Zahtevaj nadzor
+      </button>
+      
+      <div class="btn-grid">
+        <button class="btn btn-primary" onclick="start()" id="startBtn" disabled>
+          ▶️ Start
+        </button>
+        <button class="btn btn-warning" onclick="pause()" id="pauseBtn" disabled>
+          ⏸️ Pavza
+        </button>
+      </div>
+      
+      <button class="btn btn-danger" onclick="stop()" id="stopBtn" disabled>
+        ⏹️ Stop
+      </button>
+
+      <!-- Power Control -->
+      <div class="card">
+        <div class="card-title">Ciljna moč</div>
+        <div class="power-display">
+          <span class="power-value" id="targetPower">150</span>
+          <span class="power-unit">W</span>
+        </div>
+        <input type="range" class="slider" id="powerSlider" min="50" max="500" value="150" step="5" oninput="updatePower(this.value)">
+        <button class="btn btn-primary" onclick="setERG()" id="ergBtn" disabled>
+          ⚡ Nastavi ERG
+        </button>
+      </div>
+
+      <!-- Metrics -->
+      <div class="card">
+        <div class="card-title">Meritve v realnem času</div>
+        <div class="metrics">
+          <div class="metric" id="powerMetric">
+            <div class="metric-label">Moč</div>
+            <div class="metric-value" id="power">–</div>
+            <div class="metric-unit">W</div>
+          </div>
+          <div class="metric" id="cadenceMetric">
+            <div class="metric-label">Kadenca</div>
+            <div class="metric-value" id="cadence">–</div>
+            <div class="metric-unit">rpm</div>
+          </div>
+          <div class="metric" id="speedMetric">
+            <div class="metric-label">Hitrost</div>
+            <div class="metric-value" id="speed">–</div>
+            <div class="metric-unit">km/h</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Logs -->
+      <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+          <div class="card-title" style="margin: 0;">Dnevnik</div>
+          <button class="btn btn-secondary" style="width: auto; padding: 8px 16px; font-size: 12px; margin: 0;" onclick="clearLogs()">
+            🗑️ Počisti
+          </button>
+        </div>
+        <div class="logs" id="logs"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    console.log('=== ERG Controller Script Started ===');
+    
+    // Global state
+    let device = null;
+    let server = null;
+    let ftmsService = null;
+    let controlPoint = null;
+    let bikeData = null;
+    let hasControl = false;
+
+    // Debug function
+    function updateDebugInfo() {
+      const hasBluetoothAPI = !!navigator.bluetooth;
+      const isSecureContext = window.isSecureContext;
+      const protocol = window.location.protocol;
+      
+      let debugHTML = `
+        ✓ Bluetooth API: ${hasBluetoothAPI ? '<strong style="color: #00ff88;">DA ✓</strong>' : '<strong style="color: #ff3366;">NE ✗</strong>'}<br>
+        ✓ Secure Context: ${isSecureContext ? '<strong style="color: #00ff88;">DA ✓</strong>' : '<strong style="color: #ff3366;">NE ✗</strong>'}<br>
+        ✓ Protocol: ${protocol}<br>
+        ✓ User Agent: ${navigator.userAgent.includes('Chrome') ? 'Chrome' : 'Drug brskalnik'}
+      `;
+      
+      document.getElementById('debugText').innerHTML = debugHTML;
+      
+      if (!hasBluetoothAPI) {
+        addLog('⚠️ Web Bluetooth API NI na voljo!', 'error');
+        addLog('Uporabi Chrome ali Edge', 'warning');
+      } else {
+        addLog('✓ Bluetooth API je na voljo', 'success');
+      }
+    }
+
+    // Test button
+    function testButton() {
+      alert('✅ Gumbi delujejo!\n\nJavaScript je aktiven.\nŠe vedno ne moreš klikniti drugih gumbov?');
+      addLog('✓ Test gumb kliknjen - JS deluje!', 'success');
+    }
+
+    // Utility functions
+    function setStatus(text, className) {
+      const status = document.getElementById('status');
+      status.textContent = text;
+      status.className = 'status ' + className;
+    }
+
+    function addLog(message, type = 'info') {
+      console.log(`[${type.toUpperCase()}] ${message}`);
+      const time = new Date().toLocaleTimeString('sl-SI');
+      const log = document.createElement('div');
+      log.className = 'log log-' + type;
+      log.innerHTML = `<span class="log-time">${time}</span>${message}`;
+      document.getElementById('logs').appendChild(log);
+      document.getElementById('logs').scrollTop = 999999;
+    }
+
+    function updatePower(value) {
+      document.getElementById('targetPower').textContent = value;
+    }
+
+    function clearLogs() {
+      document.getElementById('logs').innerHTML = '';
+      addLog('🗑️ Dnevnik počiščen', 'info');
+    }
+
+    // Bluetooth functions
+    async function connect() {
+      console.log('Connect function called!');
+      addLog('🔍 Poskušam povezavo...', 'info');
+      
+      if (!navigator.bluetooth) {
+        alert('❌ Web Bluetooth API ni podprt!\n\nUporabi Chrome ali Edge.\n\nMac: Preveri da imaš Chrome verzijo 88+');
+        addLog('❌ Bluetooth API ni na voljo', 'error');
+        return;
+      }
+
+      try {
+        addLog('🔍 Iskanje FTMS naprav...', 'info');
+
+        device = await navigator.bluetooth.requestDevice({
+          filters: [{ services: [0x1826] }],
+          optionalServices: [0x1826]
+        });
+
+        addLog(`✓ Najdena: ${device.name}`, 'success');
+
+        server = await device.gatt.connect();
+        addLog('✓ Povezan na GATT server', 'success');
+
+        ftmsService = await server.getPrimaryService(0x1826);
+        addLog('✓ FTMS storitev pridobljena', 'success');
+
+        bikeData = await ftmsService.getCharacteristic(0x2AD2);
+        await bikeData.startNotifications();
+        bikeData.addEventListener('characteristicvaluechanged', handleData);
+        addLog('✓ Naročen na Indoor Bike Data', 'success');
+
+        controlPoint = await ftmsService.getCharacteristic(0x2AD9);
+        addLog('✓ Control Point pripravljen', 'success');
+
+        setStatus('Povezano', 'connected');
+        
+        document.getElementById('connectBtn').disabled = true;
+        document.getElementById('connectBtn').textContent = '✓ Povezano';
+        document.getElementById('controlBtn').disabled = false;
+        document.getElementById('startBtn').disabled = false;
+
+      } catch (error) {
+        console.error('Connection error:', error);
+        addLog(`❌ Napaka: ${error.message}`, 'error');
+        setStatus('Napaka', 'error');
+        alert(`Napaka pri povezavi:\n${error.message}`);
+      }
+    }
+
+    function handleData(event) {
+      const value = event.target.value;
+      const flags = value.getUint16(0, true);
+      let offset = 2;
+
+      if (flags & 0x01) {
+        const s = (value.getUint16(offset, true) * 0.01).toFixed(1);
+        document.getElementById('speed').textContent = s;
+        document.getElementById('speedMetric').classList.toggle('active', s > 0);
+        offset += 2;
+      }
+      if (flags & 0x02) offset += 2;
+
+      if (flags & 0x04) {
+        const c = (value.getUint16(offset, true) * 0.5).toFixed(0);
+        document.getElementById('cadence').textContent = c;
+        document.getElementById('cadenceMetric').classList.toggle('active', c > 0);
+        offset += 2;
+      }
+      if (flags & 0x08) offset += 2;
+      if (flags & 0x10) offset += 3;
+      if (flags & 0x20) offset += 2;
+
+      if (flags & 0x40) {
+        const p = value.getInt16(offset, true);
+        document.getElementById('power').textContent = p;
+        document.getElementById('powerMetric').classList.toggle('active', p > 0);
+      }
+    }
+
+    async function requestControl() {
+      console.log('Request control called!');
+      addLog('🎛️ Zahtevam nadzor...', 'info');
+      
+      if (!controlPoint) {
+        addLog('❌ Kontrolna točka ni na voljo', 'error');
+        return;
+      }
+
+      try {
+        await controlPoint.writeValue(new Uint8Array([0x00]));
+        hasControl = true;
+        addLog('✓ Nadzor pridobljen!', 'success');
+        
+        document.getElementById('controlBtn').disabled = true;
+        document.getElementById('controlBtn').textContent = '✓ Nadzor';
+        document.getElementById('ergBtn').disabled = false;
+        document.getElementById('pauseBtn').disabled = false;
+        document.getElementById('stopBtn').disabled = false;
+      } catch (error) {
+        console.error('Control request error:', error);
+        addLog(`❌ Napaka nadzora: ${error.message}`, 'error');
+      }
+    }
+
+    async function start() {
+      console.log('Start function called!');
+      addLog('▶️ Poskušam zagnati...', 'info');
+      
+      if (!hasControl) {
+        addLog('⚠️ Najprej zahtevaj nadzor!', 'warning');
+        alert('⚠️ Najprej klikni "Zahtevaj nadzor"');
+        return;
+      }
+
+      try {
+        await controlPoint.writeValue(new Uint8Array([0x07]));
+        setStatus('Aktivno', 'running');
+        addLog('✓ Trening začet!', 'success');
+        document.getElementById('startBtn').textContent = '▶️ Nadaljuj';
+      } catch (error) {
+        console.error('Start error:', error);
+        addLog(`❌ Napaka start: ${error.message}`, 'error');
+      }
+    }
+
+    async function pause() {
+      console.log('Pause function called!');
+      if (!controlPoint) return;
+
+      try {
+        await controlPoint.writeValue(new Uint8Array([0x02]));
+        setStatus('Pavza', 'connected');
+        addLog('⏸️ Trening pavziran', 'warning');
+      } catch (error) {
+        console.error('Pause error:', error);
+        addLog(`❌ Napaka pavza: ${error.message}`, 'error');
+      }
+    }
+
+    async function stop() {
+      console.log('Stop function called!');
+      if (!controlPoint) return;
+
+      try {
+        await controlPoint.writeValue(new Uint8Array([0x08, 0x01]));
+        setStatus('Pavza', 'connected');
+        addLog('⏹️ Trening ustavljen', 'warning');
+        
+        document.getElementById('power').textContent = '–';
+        document.getElementById('cadence').textContent = '–';
+        document.getElementById('speed').textContent = '–';
+        document.getElementById('powerMetric').classList.remove('active');
+        document.getElementById('cadenceMetric').classList.remove('active');
+        document.getElementById('speedMetric').classList.remove('active');
+      } catch (error) {
+        console.error('Stop error:', error);
+        addLog(`❌ Napaka stop: ${error.message}`, 'error');
+      }
+    }
+
+    async function setERG() {
+      console.log('Set ERG function called!');
+      addLog('⚡ Nastavljam ERG...', 'info');
+      
+      if (!hasControl) {
+        addLog('⚠️ Najprej zahtevaj nadzor!', 'warning');
+        return;
+      }
+
+      try {
+        const power = parseInt(document.getElementById('powerSlider').value);
+        const cmd = new Uint8Array(3);
+        cmd[0] = 0x05;
+        cmd[1] = power & 0xFF;
+        cmd[2] = (power >> 8) & 0xFF;
+        
+        await controlPoint.writeValue(cmd);
+        addLog(`⚡ ERG nastavljen: ${power}W`, 'success');
+      } catch (error) {
+        console.error('ERG error:', error);
+        addLog(`❌ Napaka ERG: ${error.message}`, 'error');
+      }
+    }
+
+    // Initialize on load
+    window.addEventListener('load', function() {
+      console.log('Window loaded');
+      updateDebugInfo();
+      addLog('✓ Aplikacija pripravljena', 'success');
+      addLog('👉 Najprej klikni TEST gumb', 'info');
+    });
+
+    console.log('=== All functions defined ===');
+  </script>
+</body>
+</html>
